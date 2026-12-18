@@ -65,10 +65,10 @@ probe() {
       # One file per parameter per step; the last step (+120 h) of every
       # parameter we fetch must be there. Only 00/06/12/18Z reach +120 h,
       # which cycle_step_h = 6 already selects.
-      local run="${d//-/}${h}" p
-      for p in u_10m v_10m vmax_10m pmsl t_2m; do
+      local p
+      for p in U_10M V_10M VMAX_10M PMSL T_2M; do
         curl -fsS -o /dev/null --max-time 15 --retry 3 --retry-all-errors -I \
-          "https://opendata.dwd.de/weather/nwp/icon-eu/grib/${h}/${p}/icon-eu_europe_regular-lat-lon_single-level_${run}_120_${p^^}.grib2.bz2" \
+          "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/${p}/r/${d}T${h}%3A00/s/PT120H00M.grib2" \
           || return 1
       done
       ;;

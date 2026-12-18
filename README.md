@@ -10,11 +10,13 @@ ICON-EU, ICON-2I, WRF 1.5 km, Arome 0.025°, Arome 0.01°) it:
 1. Detects the most-recent *fully* published cycle (with sensible lag
    accounting) by probing the cycle's **last** file or step — every
    upstream publishes its horizon incrementally (Arpège `097H102H`, Arome
-   `51H` / `49H51H`, GFS `f240`, ECMWF `240h` / `144h`, ICON-EU `120`).
+   `51H` / `49H51H`, GFS `f240`, ECMWF `240h` / `144h`, ICON-EU `PT120H`).
 2. Bails if a release already exists for that cycle.
 3. Pulls the native-domain GRIB2 from the upstream open-data endpoint
    (ECMWF/GFS via index + HTTP Range, MF via the OVH S3 mirror, ICON-EU
-   from the DWD open-data server, ICON-2I and WRF from MeteoHub). Downloads retry
+   from the DWD open-data server, ICON-2I and WRF from MeteoHub). ICON-EU
+   comes on its native triangular grid and is regridded with CDO onto the
+   0.0625° lat-lon grid DWD used to publish. Downloads retry
    on any error and the build hard-fails on a missing file or step rather
    than shipping a truncated horizon.
 4. Filters to 10 m wind, gust, MSL pressure and 2 m temperature (plus
@@ -45,7 +47,7 @@ every URL you can pull.
 | `ecmwfens`  | ECMWF Open Data ENS (Google Cloud mirror), index + Range, 50 perturbed members, 10 m wind only | 0.25° | 00 06 12 18 | 3 h to 72 h, then 6 h | 144 h | all |
 | `gfs`       | NOAA NOMADS, idx + Range (UGRD/VGRD/GUST/PRMSL/TMP + GFS-Wave HTSGW) | 0.25°    | 00 06 12 18  | 3 h to 144 h, then 6 h   | 240 h   | all     |
 | `arpege01`  | MF OVH S3, Arpège Europe, SP1 package                   | 0.1°     | 00 06 12 18  | 1 h                      | 102 h   | all     |
-| `iconeu`    | DWD open data, ICON-EU regular lat-lon (+ EWAM wave height) | 0.0625°  | 00 06 12 18  | 1 h to 78 h, then 3 h    | 120 h   | all     |
+| `iconeu`    | DWD open data, ICON-EU native grid regridded to lat-lon (+ EWAM wave height) | 0.0625°  | 00 06 12 18  | 1 h to 78 h, then 3 h    | 120 h   | all     |
 | `icon2i`    | MeteoHub (ItaliaMeteo / ARPAE), ICON-2I 2.2 km          | 0.02° × 0.025° | 00 12  | 1 h                      | 72 h    | `italie-med` |
 | `wrf`       | MeteoHub (ItaliaMeteo / CIMA / LaMMA), WRF 1.5 km, wind + gust only | Lambert 1.5 km → 0.015° × 0.02° | 00 12 | 1 h                | 72 h    | `italie-med` |
 | `arome0025` | MF OVH S3, Arome W. Europe, SP1                         | 0.025°   | every 3 h    | 1 h                      | 51 h    | med + atl + `italie-med` (partial) |
@@ -186,7 +188,7 @@ bash scripts/build_cycle.sh gfs   2026-05-17 12
 ls dist/ecmwf/ dist/gfs/
 
 # Or with docker, mirroring the CI environment (micromamba + conda-forge):
-printf 'FROM mambaorg/micromamba:latest\nRUN micromamba install -y -n base -c conda-forge wgrib2 jq curl bzip2\n' \
+printf 'FROM mambaorg/micromamba:latest\nRUN micromamba install -y -n base -c conda-forge wgrib2 cdo jq curl bzip2\n' \
   | docker build -t wgrib2-local -
 docker run --rm -u $(id -u):$(id -g) -v "$PWD":/w -w /w wgrib2-local \
   bash -c 'eval $(bash scripts/detect_cycle.sh icon2i) && bash scripts/build_cycle.sh icon2i $date $hour'
